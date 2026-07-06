@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Фото с веб-камеры</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: #f0f0f0;
+            margin: 0;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+        /* Скрываем элементы видео и холста, чтобы они не загромождали интерфейс */
+        #video, #canvas {
+            display: none;
+        }
+        #result {
+            margin-top: 20px;
+            max-width: 90%;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <button id="start-btn">Включить камеру и сделать фото</button>
+    
+    <video id="video" autoplay playsinline></video>
+    <canvas id="canvas"></canvas>
+    
+    <img id="result" alt="Здесь появится снимок" />
+
+    <script>
+        const startBtn = document.getElementById('start-btn');
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const resultImg = document.getElementById('result');
+
+        startBtn.addEventListener('click', async () => {
+            try {
+                // 1. Запрашиваем разрешение на использование фронтальной камеры
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: "user" }, // "user" для фронтальной, "environment" для основной
+                    audio: false 
+                });
+                
+                // 2. Направляем поток из камеры в скрытый тег video
+                video.srcObject = stream;
+                
+                // Ждем секунду, чтобы камера успела сфокусироваться и адаптироваться к свету
+                setTimeout(() => {
+                    // 3. Переносим текущий кадр из видео на графический холст (canvas)
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    const context = canvas.getContext('2d');
+                    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    
+                    // 4. Конвертируем холст в формат картинки (Base64 DataURL)
+                    const dataUrl = canvas.toDataURL('image/jpeg');
+                    
+                    // 5. Выводим картинку на экран
+                    resultImg.src = dataUrl;
+                    
+                    // 6. Выключаем камеру (закрываем поток), чтобы погас индикатор
+                    stream.getTracks().forEach(track => track.stop());
+                }, 1000);
+
+            } catch (err) {
+                console.error("Ошибка доступа к камере: ", err);
+                alert("Не удалось получить доступ к камере. Убедитесь, что вы дали разрешение.");
+            }
+        });
+    </script>
+</body>
+</html>
